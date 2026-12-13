@@ -7,7 +7,7 @@ import { HundredDays } from "@/components/HundredDays";
 import { CheckIcon, ChevronRightIcon } from "@/components/icons";
 import { LoginCard } from "@/components/LoginCard";
 import { RedFlagNotice } from "@/components/Notices";
-import { SleepCheck } from "@/components/SleepCheck";
+import { SHORT_SLEEP_HOURS, SleepCheck, sleepLabel } from "@/components/SleepCheck";
 import { isLocked, remaining, useAuth } from "@/lib/auth-client";
 import { CATEGORY_LABEL, getExercise } from "@/lib/exercises";
 import { addDays, daysSince, type Profile } from "@/lib/profile";
@@ -30,6 +30,7 @@ import {
   useLog,
   usePlan,
   useProfile,
+  useSleep,
   useToday,
   type Log,
   type StoredPlan,
@@ -117,8 +118,6 @@ function Today({
         </div>
       </section>
 
-      <SleepCheck today={today} />
-
       {profile.redFlags.length === 0 && (
         <section className="rounded-[var(--radius-panel)] bg-tint-soft px-5 py-4">
           <p className="text-sm font-medium text-primary">
@@ -157,6 +156,8 @@ function Today({
         </>
       ) : (
         <>
+          <SleepCheck today={today} />
+
           <section aria-labelledby="routine-title">
             <div className="flex items-end justify-between gap-3">
               <div>
@@ -310,7 +311,11 @@ function Adjust({
 }) {
   const [open, setOpen] = useState(false);
   const [pain, setPain] = useState(0);
-  const [fatigue, setFatigue] = useState<Fatigue>("mid");
+  const [picked, setFatigue] = useState<Fatigue | null>(null);
+  const hours = useSleep()?.[today];
+  const shortSleep = hours !== undefined && hours <= SHORT_SLEEP_HOURS;
+  // 직접 고르기 전에는 수면 시간을 따른다.
+  const fatigue: Fatigue = picked ?? (shortSleep ? "high" : "mid");
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -445,6 +450,9 @@ function Adjust({
 
         <fieldset>
           <legend className="font-medium">피로</legend>
+          {shortSleep && picked === null && (
+            <p className="text-sm text-muted">수면 시간을 보고 미리 골라 뒀어요. 바꿔도 돼요.</p>
+          )}
           <div className="mt-3 grid grid-cols-3 gap-2">
             {FATIGUE.map((option) => (
               <label
@@ -513,6 +521,8 @@ const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 function WeekStrip({ log, today }: { log: Log; today: string }) {
   const week = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
   const activeDays = week.filter((date) => (log[date]?.length ?? 0) > 0).length;
+  const sleep = useSleep() ?? {};
+  const hasSleep = week.some((date) => sleep[date] !== undefined);
 
   return (
     <section aria-labelledby="week-title">
@@ -523,6 +533,7 @@ function WeekStrip({ log, today }: { log: Log; today: string }) {
         {activeDays === 0
           ? "운동을 마치고 체크하면 여기에 기록이 쌓여요."
           : `7일 중 ${activeDays}일 움직였어요.`}
+        {hasSleep && " 요일 아래는 잔 시간이에요."}
       </p>
       <ol className="mt-4 grid grid-cols-7 gap-2">
         {week.map((date) => {
@@ -546,6 +557,15 @@ function WeekStrip({ log, today }: { log: Log; today: string }) {
               >
                 {weekday}
               </span>
+              {hasSleep && (
+                <span
+                  className="-mt-2 text-xs tabular-nums text-muted"
+                  aria-label={sleep[date] === undefined ? "수면 기록 없음" : `수면 ${sleepLabel(sleep[date])}`}
+                  role="img"
+                >
+                  {sleep[date] === undefined ? "·" : `${sleep[date]}시간`}
+                </span>
+              )}
             </li>
           );
         })}
