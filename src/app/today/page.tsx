@@ -7,6 +7,7 @@ import { HundredDays } from "@/components/HundredDays";
 import { CheckIcon, ChevronRightIcon } from "@/components/icons";
 import { LoginCard } from "@/components/LoginCard";
 import { RedFlagNotice } from "@/components/Notices";
+import { SleepCheck } from "@/components/SleepCheck";
 import { isLocked, remaining, useAuth } from "@/lib/auth-client";
 import { CATEGORY_LABEL, getExercise } from "@/lib/exercises";
 import { addDays, daysSince, type Profile } from "@/lib/profile";
@@ -115,6 +116,8 @@ function Today({
           </p>
         </div>
       </section>
+
+      <SleepCheck today={today} />
 
       {profile.redFlags.length === 0 && (
         <section className="rounded-[var(--radius-panel)] bg-tint-soft px-5 py-4">

@@ -70,7 +70,7 @@ export default function MePage() {
       <section>
         <h2 className="display text-xl">내 기록은 이 기기에만 있어요</h2>
         <p className="mt-2 text-[0.9375rem] text-muted">
-          출산 정보와 운동 기록은 이 휴대폰의 브라우저에만 저장돼요. 코치에게
+          출산 정보와 운동·수면 기록은 이 휴대폰의 브라우저에만 저장돼요. 코치에게
           질문하거나 루틴을 조정할 때만 분만 방식, 산후 주차, 증상이 AI에
           전달돼요. 로그인하면 GitHub 로그인 이름과 하루 사용 횟수만 서버가
           기억하고, 이메일은 받지 않아요.
@@ -87,7 +87,7 @@ export default function MePage() {
       <section>
         <h2 className="display text-xl">처음부터 다시 시작</h2>
         <p className="mt-2 text-[0.9375rem] text-muted">
-          내 정보, 운동 기록, 코치와 나눈 대화를 이 기기에서 지워요. 되돌릴 수
+          내 정보, 운동·수면 기록, 코치와 나눈 대화를 이 기기에서 지워요. 되돌릴 수
           없어요.
         </p>
         {error && <p role="alert" className="mt-4 text-danger">{error}</p>}

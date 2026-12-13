@@ -15,6 +15,7 @@ export const KEYS = {
   log: "ongi.log.v1",
   plan: "ongi.plan.v1",
   chat: "ongi.chat.v1",
+  sleep: "ongi.sleep.v1",
 } as const;
 
 const CHANGE_EVENT = "ongi:store";
@@ -51,7 +52,7 @@ export function write(key: string, value: string | null): boolean {
 
 export function clearAll(): boolean {
   // Keep the profile visible on failure so the user can see/retry the error.
-  const cleared = [KEYS.chat, KEYS.plan, KEYS.log].map((key) => write(key, null));
+  const cleared = [KEYS.chat, KEYS.plan, KEYS.log, KEYS.sleep].map((key) => write(key, null));
   return cleared.every(Boolean) && write(KEYS.profile, null);
 }
 
@@ -135,6 +136,28 @@ export function toggleDone(date: string, id: string) {
     delete next[old];
   }
   write(KEYS.log, JSON.stringify(next));
+}
+
+/* 수면 기록: 날짜 → 전날 밤에 잔 시간 */
+
+const SleepSchema = z.record(z.string(), z.number());
+export type SleepLog = z.infer<typeof SleepSchema>;
+
+export function useSleep(): SleepLog | undefined {
+  const raw = useRaw(KEYS.sleep);
+  return useMemo(
+    () => (raw === undefined ? undefined : (parseJson(raw, SleepSchema) ?? {})),
+    [raw],
+  );
+}
+
+export function saveSleep(date: string, hours: number): boolean {
+  const next: SleepLog = { ...parseJson(read(KEYS.sleep), SleepSchema), [date]: hours };
+  const dates = Object.keys(next).sort();
+  for (const old of dates.slice(0, Math.max(0, dates.length - LOG_KEEP_DAYS))) {
+    delete next[old];
+  }
+  return write(KEYS.sleep, JSON.stringify(next));
 }
 
 /* AI가 조정한 오늘의 루틴 */

@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { KEYS, captureStore, clearAll, clearChat, saveChat, savePlan, write } from "./store";
+import { KEYS, captureStore, clearAll, clearChat, saveChat, savePlan, saveSleep, write } from "./store";
 
 let values: Map<string, string>;
 beforeEach(() => {
@@ -45,4 +45,14 @@ it("clears all app records on success", () => {
   Object.values(KEYS).forEach((key) => write(key, "record"));
   expect(clearAll()).toBe(true);
   expect(values.size).toBe(0);
+});
+it("keeps one sleep record per day and only the latest 120 days", () => {
+  for (let day = 0; day < 121; day++) {
+    saveSleep(new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10), 5);
+  }
+  expect(saveSleep("2026-05-01", 7)).toBe(true);
+  const saved = JSON.parse(values.get(KEYS.sleep)!);
+  expect(Object.keys(saved)).toHaveLength(120);
+  expect(saved["2026-01-01"]).toBeUndefined();
+  expect(saved["2026-05-01"]).toBe(7);
 });
